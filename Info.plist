@@ -54,6 +54,7 @@
 	<array>
 		<string>en</string>
 		<string>tr</string>
+		<string>ru</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>MacRAR</string>

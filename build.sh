@@ -75,7 +75,7 @@ if [[ $VARIANT == appstore ]]; then
   $PB -c "Merge AppStoreServices.plist" "$APP/Contents/Info.plist"
 fi
 # Yerelleştirme klasörleri: InfoPlist.strings (tür adları) her iki sürümde, ServicesMenu.strings yalnızca App Store'da
-for lang in en tr; do
+for lang in en tr ru; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"
   cp "Resources/$lang.lproj/InfoPlist.strings" "$APP/Contents/Resources/$lang.lproj/"
   if [[ $VARIANT == appstore ]]; then cp "Resources/$lang.lproj/ServicesMenu.strings" "$APP/Contents/Resources/$lang.lproj/"; fi

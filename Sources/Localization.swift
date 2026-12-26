@@ -1,16 +1,19 @@
 import Foundation
 
-/// Basit yerelleştirme: Türkçe metinler anahtar, İngilizce karşılıklar tabloda.
+/// Basit yerelleştirme: Türkçe metinler anahtar, İngilizce ve Rusça karşılıklar tabloda.
 /// Dil seçimi: MACRAR_LANG ortam değişkeni → uygulamanın tercih edilen yerelleştirmesi (Sistem Ayarları'ndaki
-/// sistem dili ya da uygulamaya özel dil) → Türkçe değilse İngilizce.
+/// sistem dili ya da uygulamaya özel dil) → Türkçe/Rusça değilse İngilizce.
 enum L10n {
-    static let isTurkish: Bool = {
-        if let o = ProcessInfo.processInfo.environment["MACRAR_LANG"] { return o.lowercased().hasPrefix("tr") }
-        if let o = UserDefaults.standard.string(forKey: "Language"), !o.isEmpty { return o.hasPrefix("tr") }
-        if let pref = Bundle.main.preferredLocalizations.first { return pref.lowercased().hasPrefix("tr") }
-        if let first = Locale.preferredLanguages.first { return first.lowercased().hasPrefix("tr") }
-        return false
+    /// "tr", "ru" ya da başka bir şey (İngilizce)
+    static let lang: String = {
+        if let o = ProcessInfo.processInfo.environment["MACRAR_LANG"], !o.isEmpty { return String(o.lowercased().prefix(2)) }
+        if let o = UserDefaults.standard.string(forKey: "Language"), !o.isEmpty { return String(o.lowercased().prefix(2)) }
+        if let pref = Bundle.main.preferredLocalizations.first { return String(pref.lowercased().prefix(2)) }
+        if let first = Locale.preferredLanguages.first { return String(first.lowercased().prefix(2)) }
+        return "en"
     }()
+    static let isTurkish = lang == "tr"
+    static let isRussian = lang == "ru"
 
     static let en: [String: String] = [
         // Genel
@@ -164,11 +167,168 @@ enum L10n {
         "Sıkıştırma yapmaz, yalnızca paketler.": "No compression, just packing.",
         "Unix/Linux için; şifre ve parçalara bölme desteklemez.": "For Unix/Linux; no password or volume support.",
     ]
+
+    static let ru: [String: String] = [
+        // Общее
+        "Tamam": "OK", "İptal": "Отмена", "Çıkart": "Извлечь", "Aç": "Открыть", "Seç": "Выбрать", "Ekle": "Добавить", "Sil": "Удалить",
+        "Evet": "Да", "Hayır": "Нет", "arşiv": "архив", "Bilinmeyen hata.": "Неизвестная ошибка.",
+        "Çalıştırılamadı: %@": "Не удалось запустить: %@",
+        // Пароль / перезапись
+        "Şifre hatalı": "Неверный пароль", "Şifre gerekli": "Требуется пароль", "Şifre": "Пароль",
+        "\"%@\" arşivi şifreli. Lütfen şifreyi girin.": "Архив \"%@\" зашифрован. Введите пароль.",
+        "Hedefte aynı adlı öğeler var": "В папке назначения уже есть элементы с такими именами",
+        "\"%@\" klasöründe şu öğeler zaten mevcut:\n%@\n\nNe yapılsın?": "В папке \"%@\" уже есть элементы:\n%@\n\nЧто сделать?",
+        "Üzerine Yaz": "Перезаписать", "Yeniden Adlandır": "Переименовать",
+        // Прогресс
+        "Detayları Göster": "Показать подробности", "Detayları Gizle": "Скрыть подробности", "Hazırlanıyor…": "Подготовка…", "İptal ediliyor…": "Отмена…",
+        "  •  kalan ~%@  •  geçen %@": "  •  осталось ~%@  •  прошло %@", "  •  geçen %@": "  •  прошло %@",
+        "%%%d": "%d%%", "%d sn": "%d с", "%d dk %d sn": "%d мин %d с", "%d sa %d dk": "%d ч %d мин",
+        "Çıkartılıyor: %@": "Извлечение: %@", "Test ediliyor: %@": "Проверка: %@", "Ekleniyor: %@": "Добавление: %@", "Siliniyor: %@": "Удаление: %@",
+        "Sıkıştırılıyor": "Сжатие", "Paketleniyor": "Упаковка",
+        // Результаты операций
+        "Arşiv açılamadı": "Не удалось открыть архив", "\"%@\" desteklenen bir arşiv değil.": "\"%@\" — неподдерживаемый архив.",
+        "Çıkartma başarısız": "Ошибка извлечения", "Çıkartma uyarılarla tamamlandı": "Извлечение завершено с предупреждениями",
+        "Çıkartma reddedildi": "Извлечение отклонено",
+        "Arşivde güvenli olmayan yollar var (../ veya mutlak yol). Bu arşiv çıkartılmadı.": "Архив содержит небезопасные пути (../ или абсолютные пути). Архив не был извлечён.",
+        "Test başarılı": "Проверка пройдена", "\"%@\" arşivinde hata bulunmadı.": "Ошибок в архиве \"%@\" не найдено.", "Test başarısız": "Проверка не пройдена",
+        "\"%@\" zaten var": "\"%@\" уже существует",
+        "Aynı adlı mevcut arşiv şifreli. Yeni, şifresiz bir arşiv oluşturulsun mu, yoksa dosyalar şifreli arşive mi eklensin?":
+            "Архив с таким именем уже существует и зашифрован. Создать новый незашифрованный архив или добавить файлы в зашифрованный?",
+        "Yeni Arşiv Oluştur": "Создать новый архив", "Şifreli Arşive Ekle…": "Добавить в зашифрованный архив…", "Mevcut Arşive Ekle": "Добавить в существующий архив",
+        "Yeni bir arşiv oluşturulsun mu, yoksa dosyalar mevcut arşive mi eklensin?": "Создать новый архив или добавить файлы в существующий?",
+        "Bu biçimde mevcut arşive ekleme yapılamaz. Yeni bir arşiv oluşturulsun mu?": "В архив этого формата нельзя добавить файлы. Создать новый архив?",
+        "Sıkıştırma başarısız": "Ошибка сжатия", "Desteklenmiyor": "Не поддерживается",
+        "tar.gz / tar.xz türü arşivlere dosya eklenemez. Yeni bir arşiv oluşturun.": "В архивы tar.gz / tar.xz нельзя добавлять файлы. Создайте новый архив.",
+        "tar.gz / tar.xz türü arşivlerden dosya silinemez.": "Из архивов tar.gz / tar.xz нельзя удалять файлы.",
+        "Ekleme başarısız": "Ошибка добавления", "Silme başarısız": "Ошибка удаления",
+        // Главное окно
+        "Bir arşiv açmak için ⌘O kullanın\nveya bir arşiv dosyasını (RAR, ZIP, 7z…) bu pencereye sürükleyin.": "Нажмите ⌘O, чтобы открыть архив,\nили перетащите файл архива (RAR, ZIP, 7z…) в это окно.",
+        "Ad": "Имя", "Boyut": "Размер", "Paketli": "Сжатый", "Oran": "Степень", "Değiştirilme": "Изменён",
+        "Arşivden Sil": "Удалить из архива", "Arşiv açık değil": "Архив не открыт",
+        "Seçili: %d öğe, %@": "Выбрано: %d элем., %@", "%d eşleşme": "совпадений: %d", "%d dosya, %@ (paketli %@)": "файлов: %d, %@ (сжато %@)",
+        "şifreli başlıklar": "зашифрованные заголовки", "katı": "непрерывный", "kurtarma kaydı": "данные для восстановления", "parça": "том", "kilitli": "заблокирован",
+        ", şifreli dosyalar": ", зашифрованные файлы",
+        "Arşiv Aç": "Открыть архив", "Sıkıştırılacak dosya ve klasörleri seçin": "Выберите файлы и папки для сжатия",
+        "Nereye çıkartılsın?": "Куда извлечь?", "Seçilenler nereye çıkartılsın?": "Куда извлечь выбранное?",
+        "Arşive eklenecek dosya ve klasörleri seçin": "Выберите файлы и папки для добавления в архив",
+        "%d öğe arşivden silinsin mi?": "Удалить элементы (%d) из архива?", "\n\nBu işlem geri alınamaz.": "\n\nЭто действие нельзя отменить.",
+        "Dosya: %@\nArşiv boyutu: %@\nBiçim: %@\nDosya sayısı: %d\nKlasör sayısı: %d\nToplam boyut: %@\nPaketli boyut: %@\nŞifreli: %@":
+            "Файл: %@\nРазмер архива: %@\nФормат: %@\nФайлов: %d\nПапок: %d\nОбщий размер: %@\nСжатый размер: %@\nЗашифрован: %@",
+        "Ara": "Найти", "Arşivde ara": "Поиск в архиве",
+        "Sıkıştır": "Сжать", "Çıkart…": "Извлечь…", "Buraya": "Сюда", "Klasöre": "В папку", "Bilgi": "Сведения",
+        "Arşiv aç": "Открыть архив", "Yeni arşiv oluştur": "Создать новый архив", "Seçilen klasöre çıkart": "Извлечь в выбранную папку",
+        "Arşivin bulunduğu klasöre çıkart": "Извлечь в папку с архивом", "Arşiv adıyla yeni klasöre çıkart": "Извлечь в новую папку с именем архива",
+        "Arşivi test et": "Проверить архив", "Arşive dosya ekle": "Добавить файлы в архив", "Seçilenleri arşivden sil": "Удалить выбранное из архива", "Arşiv bilgisi": "Сведения об архиве",
+        "\"%@\" \"%@\" klasörüne çıkartılsın mı?": "Извлечь \"%@\" в папку \"%@\"?", "%d öğe \"%@\" klasörüne çıkartılsın mı?": "Извлечь элементы (%d) в папку \"%@\"?",
+        "Arşiv: %@\nHedef: %@\nÖğeler: %@": "Архив: %@\nНазначение: %@\nЭлементы: %@",
+        // Меню
+        "Finder Hızlı Eylemlerini (Yeniden) Yükle": "(Пере)установить быстрые действия Finder",
+        "Diğerlerini Gizle": "Скрыть остальные", "Tümünü Göster": "Показать все",
+        "Yardım": "Справка", "%@ Yardımı": "Справка %@", "Sürüm Notları": "Примечания к выпуску", "Sorun Bildir…": "Сообщить о проблеме…",
+        "Dosya": "Файл", "Arşiv Aç…": "Открыть архив…", "Yeni Arşiv Oluştur…": "Новый архив…", "Buraya Çıkart": "Извлечь сюда",
+        "Klasöre Çıkart": "Извлечь в папку", "Şuraya Çıkart…": "Извлечь в…", "Seçilenleri Buraya Çıkart": "Извлечь выбранное сюда",
+        "Seçilenleri Şuraya Çıkart…": "Извлечь выбранное в…", "Arşivi Test Et": "Проверить архив", "Arşiv Bilgisi": "Сведения об архиве",
+        "Arşive Dosya Ekle…": "Добавить файлы в архив…", "Seçilenleri Arşivden Sil": "Удалить выбранное из архива", "Kapat": "Закрыть",
+        "Düzen": "Правка", "Geri Al": "Отменить", "Yinele": "Повторить", "Kes": "Вырезать", "Kopyala": "Копировать", "Yapıştır": "Вставить", "Tümünü Seç": "Выбрать все",
+        "Pencere": "Окно", "Küçült": "Свернуть", "Büyüt": "Развернуть", "Tümünü Öne Getir": "Все окна — на передний план",
+        "Finder hızlı eylemleri yüklendi": "Быстрые действия Finder установлены",
+        "%d hızlı eylem kuruldu. Finder'da bir dosyaya sağ tıklayıp \"Hızlı Eylemler\" menüsünden kullanabilirsiniz.": "Установлено быстрых действий: %d. Щёлкните файл в Finder правой кнопкой и откройте меню «Быстрые действия».",
+        "Geliştirici: Mesut Çevik\n": "Разработчик: Mesut Çevik\n",
+        // Настройки
+        "Ayarlar": "Настройки", "Ayarlar…": "Настройки…", "Hızlı sıkıştırma varsayılanları": "Параметры быстрого сжатия по умолчанию", "Davranış": "Поведение",
+        "Çıkartma bitince öğeleri Finder'da göster": "Показывать извлечённые элементы в Finder", "Sıkıştırma bitince arşivi Finder'da göster": "Показывать новый архив в Finder",
+        "Günde bir kez GitHub'dan güncelleme denetle": "Проверять обновления на GitHub раз в день", "Dil:": "Язык:", "Sistem dili": "Системный язык",
+        "Dil değişikliği uygulama yeniden açılınca geçerli olur.": "Изменение языка вступит в силу после перезапуска приложения.",
+        // Вид / клавиатура
+        "Görünüm": "Вид", "Tümünü Genişlet": "Развернуть все", "Tümünü Daralt": "Свернуть все", "Yenile": "Обновить", "Arşivi Finder'da Göster": "Показать архив в Finder",
+        "Göz At": "Быстрый просмотр", "Son Kullanılanlar": "Недавние", "Listeyi Temizle": "Очистить меню", "Yeni Arşiv…": "Новый архив…",
+        "Atla": "Пропустить", "Şifreyi göster": "Показать пароль", "Ayrıntıları Kopyala": "Копировать подробности",
+        // Перенос в папку «Программы» (при запуске из DMG / «Загрузок»)
+        "%@ Uygulamalar klasörüne taşınsın mı?": "Переместить %@ в папку «Программы»?",
+        "%@ şu anda disk görüntüsünden çalışıyor. Finder sağ tık menüsü ve dosya ilişkilendirmeleri için uygulamanın Uygulamalar klasöründe olması gerekir. Taşıdıktan sonra disk görüntüsünü çıkarabilirsiniz.":
+            "%@ запущено с образа диска. Меню правой кнопки в Finder и сопоставление файлов работают, только когда приложение находится в папке «Программы». После переноса образ диска можно извлечь.",
+        "%@ şu anda “%@” klasöründe. Finder sağ tık menüsü ve dosya ilişkilendirmeleri için uygulamanın Uygulamalar klasöründe olması gerekir.":
+            "%@ сейчас находится в папке “%@”. Меню правой кнопки в Finder и сопоставление файлов работают, только когда приложение находится в папке «Программы».",
+        "Uygulamalar Klasörüne Taşı": "Переместить в «Программы»", "Buradan Çalıştır": "Запустить отсюда", "Bir daha sorma": "Больше не спрашивать",
+        "Uygulamalar klasörüne taşınamadı": "Не удалось переместить в папку «Программы»",
+        // Утилита RAR / доступ к папкам
+        "RAR 5 (RAR aracı gerekir)": "RAR 5 (требуется утилита RAR)",
+        "RARLAB'ın RAR aracını gerektirir; Oluştur'a basınca indirme adımları gösterilir.": "Требуется утилита RAR от RARLAB; при нажатии «Создать» будут показаны шаги по установке.",
+        "RAR aracı gerekli": "Требуется утилита RAR",
+        "RAR biçiminde arşiv oluşturmak veya RAR arşivini değiştirmek için RARLAB'ın “RAR for macOS” aracı gerekir (ücretli, 40 gün denenebilir). Lisansı gereği uygulamayla birlikte dağıtılamıyor.\n\n1. İndirme sayfasından “RAR for macOS ARM” (Apple Silicon) veya “RAR for macOS x64” (Intel) dosyasını indirin.\n2. “İndirdiğim Dosyayı Seç…” ile o dosyayı gösterin.\n\nRAR açmak, ZIP, 7z ve TAR için bu araç gerekmez.":
+            "Для создания или изменения архивов RAR нужна утилита «RAR for macOS» от RARLAB (платная, пробный период 40 дней). Её лицензия не позволяет распространять её вместе с приложением.\n\n1. На странице загрузки скачайте «RAR for macOS ARM» (Apple Silicon) или «RAR for macOS x64» (Intel).\n2. Кнопкой «Выбрать загруженный файл…» укажите этот файл.\n\nДля открытия RAR-архивов и работы с ZIP, 7z и TAR эта утилита не нужна.",
+        "İndirdiğim Dosyayı Seç…": "Выбрать загруженный файл…", "İndirme Sayfasını Aç": "Открыть страницу загрузки",
+        "İndirme bitince dosyayı seçin": "Выберите файл после завершения загрузки",
+        "Tarayıcıda “RAR for macOS” dosyasını indirdikten sonra “Dosyayı Seç…” düğmesine basın.": "После загрузки «RAR for macOS» в браузере нажмите «Выбрать файл…».",
+        "Dosyayı Seç…": "Выбрать файл…", "RAR for macOS dosyasını seçin": "Выберите загрузку RAR for macOS",
+        "İndirdiğiniz rarmacos-….tar.gz dosyasını, onu açtığınız “rar” klasörünü ya da içindeki “rar” programını seçin.": "Выберите загруженный файл rarmacos-….tar.gz, распакованную папку «rar» или программу «rar» внутри неё.",
+        "Kur": "Установить", "RAR aracı kuruldu": "Утилита RAR установлена", "%@ hazır. Artık RAR arşivi oluşturabilirsiniz.": "%@ готова. Теперь можно создавать архивы RAR.",
+        "RAR aracı kurulamadı": "Не удалось установить утилиту RAR",
+        "Dosya açılamadı. Bozuk ya da farklı bir dosya olabilir.": "Не удалось открыть файл. Возможно, он повреждён или это другой файл.",
+        "Seçilen yerde “rar” programı bulunamadı. RARLAB'dan indirdiğiniz “RAR for macOS” dosyasını seçin.": "В выбранном месте программа «rar» не найдена. Выберите файл «RAR for macOS», загруженный с сайта RARLAB.",
+        "RAR aracı bu Mac'te çalışmadı. Mac'inize uygun sürümü (Apple Silicon için ARM, Intel için x64) indirdiğinizden emin olun.": "Утилита RAR не запустилась на этом Mac. Убедитесь, что загружена подходящая версия (ARM для Apple Silicon, x64 для Intel).",
+        "Klasör izni": "Доступ к папкам",
+        "%@, “%@” klasörüne erişmek için izninizi istiyor. Bu klasörü (ya da her seferinde sorulmaması için ana klasörünüzü) seçip “İzin Ver”e basın.": "%@ запрашивает разрешение на доступ к папке “%@”. Выберите её (или домашнюю папку, чтобы больше не спрашивало) и нажмите «Разрешить».",
+        "İzin Ver": "Разрешить",
+        "Ana klasörünüz seçili. “İzin Ver”e basarak altındaki tüm klasörlerde sormadan çalışmasına izin verebilirsiniz.": "Выбрана домашняя папка. Нажмите «Разрешить», чтобы приложение работало во всех вложенных папках без запросов.",
+        "Klasörler:": "Папки:", "RAR aracı:": "Утилита RAR:", "Henüz izin verilmiş klasör yok (Downloads her zaman açık).": "Пока нет разрешённых папок («Загрузки» доступны всегда).",
+        "%d klasöre izin verildi.": "Разрешён доступ к папкам: %d.", "Ana Klasöre İzin Ver…": "Разрешить домашнюю папку…",
+        "Kurulu: %@": "Установлена: %@", "RAR Aracını Kaldır": "Удалить утилиту RAR", "Kurulu değil (RAR oluşturmak için gerekir)": "Не установлена (нужна для создания RAR)",
+        "RAR Aracını Kur…": "Установить утилиту RAR…",
+        "%@ Hakkında": "О программе %@", "%@'ı Gizle": "Скрыть %@", "%@'dan Çık": "Завершить %@",
+        "\n\n7-Zip © Igor Pavlov (GNU LGPL)\nRAR açma: unRAR kodu © Alexander Roshal": "\n\n7-Zip © Igor Pavlov (GNU LGPL)\nОткрытие RAR: код unRAR © Alexander Roshal",
+        "MacRAR • Hızlı Sıkıştır": "MacRAR • Быстрое сжатие",
+        // Сопоставление файлов
+        "Disk görüntüleri: ISO, DMG, VHD, VMDK": "Образы дисков: ISO, DMG, VHD, VMDK", "Paketler: PKG, JAR, APK, DEB, RPM, MSI": "Пакеты: PKG, JAR, APK, DEB, RPM, MSI",
+        "Önerilmez: çift tıklayınca disk bağlanmaz, arşiv gibi açılır.": "Не рекомендуется: по двойному щелчку образ не подключится, а откроется как архив.",
+        "Önerilmez: çift tıklayınca kurulum/çalıştırma yerine arşiv olarak açılır.": "Не рекомендуется: по двойному щелчку пакет не установится, а откроется как архив.",
+        "yok": "нет", "Hangi dosyalar %@ ile açılsın?": "Какие файлы открывать в %@?",
+        "Seçtiğiniz dosya türlerine çift tıklayınca bu uygulama açılır. Daha sonra menüden “Dosya İlişkilendirmeleri…” ile değiştirebilirsiniz.": "По двойному щелчку файлы выбранных типов будут открываться в этом приложении. Позже это можно изменить в меню «Сопоставление файлов…».",
+        "Seçtiğiniz dosya türlerine çift tıklayınca bu uygulama açılır.": "По двойному щелчку файлы выбранных типов будут открываться в этом приложении.",
+        "Şu an: %@": "Сейчас: %@", "Varsayılan Yap": "Сделать по умолчанию", "Uygula": "Применить", "Şimdi Değil": "Не сейчас",
+        "Seçtiğiniz dosya türlerine çift tıklayınca bu uygulama açılır. İşareti kaldırdığınız türler önceki uygulamalarına geri verilir.":
+            "По двойному щелчку файлы выбранных типов будут открываться в этом приложении. Типы, с которых снята отметка, вернутся к прежним приложениям.",
+        "%d dosya türü önceki uygulamasına geri verildi.": "Типов файлов возвращено прежним приложениям: %d.",
+        "%@ artık %d dosya türü için varsayılan uygulama.": "%@ теперь приложение по умолчанию для типов файлов: %d.", "Bazı türler ayarlanamadı": "Некоторые типы настроить не удалось",
+        "Dosya İlişkilendirmeleri…": "Сопоставление файлов…", "macOS her dosya türü için ayrıca onay isteyecek.": "macOS попросит подтверждение для каждого типа файлов.",
+        "Diğer arşivler: TAR, TGZ, BZ2, XZ, ZST, ZIPX, CAB, LZH, ARJ, CPIO…": "Другие архивы: TAR, TGZ, BZ2, XZ, ZST, ZIPX, CAB, LZH, ARJ, CPIO…", "Dosyalar:": "Файлы:",
+        // Обновления
+        "Güncellemeleri Denetle…": "Проверить обновления…", "Güncelleme denetlenemedi": "Не удалось проверить обновления",
+        "GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edin.": "GitHub недоступен. Проверьте подключение к интернету.",
+        "Güncel sürümü kullanıyorsunuz": "У вас последняя версия", "MacRAR %@ en son sürüm.": "MacRAR %@ — последняя версия.",
+        "MacRAR %@ sürümü çıktı": "Вышла версия MacRAR %@",
+        "Kullandığınız sürüm: %@. Yeni sürümü GitHub'dan indirip Uygulamalar klasörüne sürükleyerek güncelleyebilirsiniz.": "У вас версия %@. Загрузите новую версию с GitHub и перетащите её в папку «Программы», чтобы обновиться.",
+        "İndir": "Загрузить", "Daha Sonra": "Позже", "Bu Sürümü Atla": "Пропустить эту версию",
+        // Быстрые действия
+        "MacRAR ile Aç": "Открыть в MacRAR", "MacRAR: Buraya Çıkart": "MacRAR: извлечь сюда", "MacRAR: Klasöre Çıkart": "MacRAR: извлечь в папку",
+        "MacRAR ile Sıkıştır…": "Сжать в MacRAR…",
+        "MacRAR • Şuraya Çıkart…": "MacRAR • Извлечь в…", "MacRAR • Test Et": "MacRAR • Проверить",
+        // Окно сжатия
+        "TAR (sıkıştırmasız)": "TAR (без сжатия)", "Arşiv Oluştur": "Создать архив", "/yol/arşiv.rar": "/путь/архив.rar", "Gözat…": "Обзор…",
+        "Depola (sıkıştırma yok)": "Без сжатия (хранить)", "En hızlı": "Скоростной", "Hızlı": "Быстрый", "Normal": "Нормальный", "İyi": "Хороший", "En iyi": "Максимальный",
+        "Test": "Проверка",
+        "Boş bırakılırsa şifrelenmez": "Оставьте пустым, чтобы не шифровать", "Şifreyi tekrar girin": "Повторите пароль",
+        "örn. 100M, 1G, 700M  (boş = bölme)": "напр. 100M, 1G, 700M  (пусто = не делить)", "%d öğe sıkıştırılacak": "Элементов для сжатия: %d",
+        "Arşiv:": "Архив:", "Biçim:": "Формат:", "Sıkıştırma:": "Сжатие:", "Şifre:": "Пароль:", "Şifre (tekrar):": "Пароль (ещё раз):",
+        "Parçalara böl:": "Разбить на тома:", "Seçenekler:": "Параметры:",
+        "Dosya adlarını da şifrele": "Шифровать также имена файлов", "Katı (solid) arşiv": "Непрерывный (solid) архив", "Kurtarma kaydı ekle (%3)": "Добавить данные для восстановления (3%)",
+        "Kendiliğinden açılan (SFX) arşiv": "Самораспаковывающийся (SFX) архив", "Sıkıştırdıktan sonra kaynak dosyaları sil": "Удалить исходные файлы после упаковки",
+        "Oluştur": "Создать", "Arşivi Kaydet": "Сохранить архив", "Şifreler eşleşmiyor": "Пароли не совпадают", "Her iki şifre alanına aynı şifreyi girin.": "Введите одинаковый пароль в оба поля.",
+        "En iyi sıkıştırma ve kurtarma kaydı; WinRAR 5+ ile açılır.": "Максимальное сжатие и данные для восстановления; открывается в WinRAR 5+.",
+        "Ücretsiz, yüksek sıkıştırma; AES-256 şifre ve ad şifreleme destekler.": "Бесплатный формат с высоким сжатием; поддерживает AES-256 и шифрование имён.",
+        "En yaygın biçim; şifre AES-256 ile uygulanır (eski açıcılar desteklemeyebilir).": "Самый распространённый формат; пароль применяется с AES-256 (старые программы могут не поддерживать).",
+        "Sıkıştırma yapmaz, yalnızca paketler.": "Не сжимает, только упаковывает.",
+        "Unix/Linux için; şifre ve parçalara bölme desteklemez.": "Для Unix/Linux; без поддержки пароля и разбиения на тома.",
+    ]
 }
 
 /// Düz metin çevirisi
 @inline(__always) func L(_ key: String) -> String {
-    L10n.isTurkish ? key : (L10n.en[key] ?? key)
+    switch L10n.lang {
+    case "tr": return key
+    case "ru": return L10n.ru[key] ?? L10n.en[key] ?? key
+    default:   return L10n.en[key] ?? key
+    }
 }
 
 /// Biçimli metin çevirisi (%d, %@ …)
