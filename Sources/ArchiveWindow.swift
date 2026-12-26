@@ -558,7 +558,20 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
             self?.password = pw ?? self?.password
             guard ok else { return }
             let target = (tmp as NSString).appendingPathComponent(n.path)
-            NSWorkspace.shared.open(URL(fileURLWithPath: target))
+            if FileManager.default.fileExists(atPath: target) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: target))
+                return
+            }
+            // Ad arşivde farklı saklanmış olabilir (kodlama/normalizasyon): gerçekten çıkartılana bak
+            let found = ((try? FileManager.default.subpathsOfDirectory(atPath: tmp)) ?? [])
+                .filter { !ArchivePath.isAppleMetadata($0) && !isDirectoryPath((tmp as NSString).appendingPathComponent($0)) }
+            let match = found.count == 1 ? found.first
+                : found.first(where: { ($0 as NSString).lastPathComponent == (n.path as NSString).lastPathComponent })
+            guard let match else {
+                Dialogs.error(L("Çıkartma başarısız"), n.path)
+                return
+            }
+            NSWorkspace.shared.open(URL(fileURLWithPath: (tmp as NSString).appendingPathComponent(match)))
         }
     }
 
@@ -585,7 +598,21 @@ final class ArchiveWindowController: NSWindowController, NSWindowDelegate, NSMen
             guard let self else { return }
             self.password = pw ?? self.password
             guard ok else { return }
-            self.previewURLs = files.map { URL(fileURLWithPath: (tmp as NSString).appendingPathComponent($0.path)) }
+            let fm = FileManager.default
+            var urls = files.map { URL(fileURLWithPath: (tmp as NSString).appendingPathComponent($0.path)) }
+            if urls.contains(where: { !fm.fileExists(atPath: $0.path) }) {
+                // Ad arşivde farklı saklanmış olabilir: diskte gerçekten çıkartılanlarla eşle
+                let found = ((try? fm.subpathsOfDirectory(atPath: tmp)) ?? [])
+                    .filter { !ArchivePath.isAppleMetadata($0) && !isDirectoryPath((tmp as NSString).appendingPathComponent($0)) }
+                urls = files.compactMap { n in
+                    let direct = (tmp as NSString).appendingPathComponent(n.path)
+                    if fm.fileExists(atPath: direct) { return URL(fileURLWithPath: direct) }
+                    return found.first(where: { ($0 as NSString).lastPathComponent == (n.path as NSString).lastPathComponent })
+                        .map { URL(fileURLWithPath: (tmp as NSString).appendingPathComponent($0)) }
+                }
+            }
+            self.previewURLs = urls
+            guard !urls.isEmpty else { return }
             completion()
         }
     }

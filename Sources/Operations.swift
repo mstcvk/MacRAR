@@ -93,16 +93,19 @@ enum Ops {
     /// macOS üstverisi (__MACOSX klasörü, ._ad AppleDouble dosyaları) çıkartılmaz; Arşiv İzlencesi de bunları ayrı dosya olarak bırakmaz
     static let skipMetadataArgs = ["-xr!__MACOSX", "-xr!._*"]
 
-    static func extractStages(info: ArchiveInfo, names: [String]?, dest: String, password: String?, mode: OverwriteArg) -> [Stage] {
+    static func extractStages(info: ArchiveInfo, names: [String]?, dest: String, password: String?, mode: OverwriteArg,
+                              wildcardNames: Bool = false) -> [Stage] {
         let ow = mode == .overwrite ? "-aoa" : (mode == .rename ? "-aou" : "-aos")
+        // wildcardNames: Foundation'ın NFD'ye çevirdiği adlar arşivle eşleşmeyince kullanılan yedek kalıplar
+        let filters = wildcardNames ? names?.map(ArchivePath.wildcardName) : names
         if info.tarCompressed {
             var inner = ["x", "-si", "-ttar", "-y", "-bb1", ow, "-o" + dest] + skipMetadataArgs
-            if let names { inner += ["--"] + names }
+            if let filters { inner += ["--"] + filters }
             return [(.sevenZip, ["x", "-so", RarRunner.passwordArg7z(password), "--", info.path]),
                     (.sevenZip, inner)]
         }
         var args = ["x", "-y", "-bsp1", "-bb1", ow, RarRunner.passwordArg7z(password), "-o" + dest] + skipMetadataArgs + ["--", info.path]
-        if let names { args += names }
+        if let filters { args += filters }
         return [(.sevenZip, args)]
     }
 
@@ -137,15 +140,25 @@ enum Ops {
     }
 
     private static func runExtract(info: ArchiveInfo, names: [String]?, dest: String, password: String?, mode: OverwriteArg,
-                                   host: NSWindow?, count: Int?, quiet: Bool, completion: @escaping (Bool, String?) -> Void) {
-        let stages = extractStages(info: info, names: names, dest: dest, password: password, mode: mode)
+                                   host: NSWindow?, count: Int?, quiet: Bool, wildcardNames: Bool = false,
+                                   completion: @escaping (Bool, String?) -> Void) {
+        let stages = extractStages(info: info, names: names, dest: dest, password: password, mode: mode, wildcardNames: wildcardNames)
         let quarantine = Quarantine.value(of: info.path)
         let started = Date()
         func finish(_ r: RarResult) {
             if r.cancelled { completion(false, password); return }
             if r.wrongPassword {
                 guard let pw = Dialogs.askPassword(archiveName: name(info.path), wrong: true) else { completion(false, password); return }
-                runExtract(info: info, names: names, dest: dest, password: pw, mode: mode, host: host, count: count, quiet: quiet, completion: completion)
+                runExtract(info: info, names: names, dest: dest, password: pw, mode: mode, host: host, count: count, quiet: quiet,
+                           wildcardNames: wildcardNames, completion: completion)
+                return
+            }
+            // Foundation, 7zz'ye verilen adları NFD'ye çevirir; arşivde NFC (ya da başka kodlama) saklanan
+            // adlar eşleşmez ve 7zz "başarıyla" sıfır dosya çıkartır. Bu durumda joker kalıplarla bir kez daha dene.
+            if !wildcardNames, r.ok, r.output.contains("No files to process"),
+               let names, ArchivePath.wildcardNames(names) != nil {
+                runExtract(info: info, names: names, dest: dest, password: password, mode: mode, host: host, count: count, quiet: quiet,
+                           wildcardNames: true, completion: completion)
                 return
             }
             if !r.ok {
