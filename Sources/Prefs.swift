@@ -30,7 +30,7 @@ enum Prefs {
         get { d.object(forKey: "CheckUpdates") == nil ? true : d.bool(forKey: "CheckUpdates") }
         set { d.set(newValue, forKey: "CheckUpdates") }
     }
-    /// "" = sistem dili, "tr", "en"
+    /// "" = sistem dili, "tr", "en", "ru"
     static var language: String { get { d.string(forKey: "Language") ?? "" } set { d.set(newValue, forKey: "Language") } }
 }
 
@@ -64,7 +64,7 @@ final class PreferencesWindowController: NSWindowController {
         func label(_ s: String) -> NSTextField { let l = NSTextField(labelWithString: s); l.alignment = .right; return l }
         formatPopup.addItems(withTitles: ArchiveFormat.creatable.map { $0.title })
         levelPopup.addItems(withTitles: [L("Depola (sıkıştırma yok)"), L("En hızlı"), L("Hızlı"), L("Normal"), L("İyi"), L("En iyi")])
-        languagePopup.addItems(withTitles: [L("Sistem dili"), "Türkçe", "English"])
+        languagePopup.addItems(withTitles: [L("Sistem dili"), "Türkçe", "English", "Русский"])
         languageNote.font = .systemFont(ofSize: 10)
         languageNote.textColor = .secondaryLabelColor
         for b in [solidBox, rrBox, revealExtractBox, revealCompressBox, updatesBox] { b.target = self; b.action = #selector(changed) }
@@ -142,7 +142,7 @@ final class PreferencesWindowController: NSWindowController {
         revealExtractBox.state = Prefs.revealAfterExtract ? .on : .off
         revealCompressBox.state = Prefs.revealAfterCompress ? .on : .off
         updatesBox.state = Prefs.checkUpdates ? .on : .off
-        languagePopup.selectItem(at: Prefs.language == "tr" ? 1 : (Prefs.language == "en" ? 2 : 0))
+        languagePopup.selectItem(at: ["tr": 1, "en": 2, "ru": 3][Prefs.language] ?? 0)
     }
 
     @objc private func changed() {
@@ -155,7 +155,7 @@ final class PreferencesWindowController: NSWindowController {
         Prefs.revealAfterExtract = revealExtractBox.state == .on
         Prefs.revealAfterCompress = revealCompressBox.state == .on
         Prefs.checkUpdates = updatesBox.state == .on
-        Prefs.language = ["", "tr", "en"][languagePopup.indexOfSelectedItem]
+        Prefs.language = ["", "tr", "en", "ru"][languagePopup.indexOfSelectedItem]
     }
 
     func show() {
