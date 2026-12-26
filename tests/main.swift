@@ -98,6 +98,15 @@ expect(sub?.children.first?.path, "./dir/sub/b.txt", "tree: nested file raw path
 expect(sub?.children.first?.key, "dir/sub/b.txt", "tree: nested file normalized key")
 expect(dir?.totalSize, 8, "tree: sizes aggregate")
 
+// wildcardName: Foundation NFD'ye çevirdiği için 7zz'ye giden adlar joker kalıbına döner
+expect(ArchivePath.wildcardName("file.txt"), "file.txt", "wild: ASCII unchanged")
+expect(ArchivePath.wildcardName("файл1.txt"), "????1.txt", "wild: NFC cyrillic one ? per unit")
+expect(ArchivePath.wildcardName("файл_nfd.txt"), "?????_nfd.txt", "wild: NFD combining mark gets its own ?")
+expect(ArchivePath.wildcardName("dir/файл.txt"), "dir/????.txt", "wild: path components preserved")
+expect(ArchivePath.wildcardName("a😀b.txt"), "a??b.txt", "wild: surrogate pair gets two ?")
+expect(ArchivePath.wildcardNames(["a.txt", "b.txt"]), nil, "wild: all-ASCII gives no retry")
+expect(ArchivePath.wildcardNames(["a.txt", "файл.txt"]), ["a.txt", "????.txt"], "wild: mixed names mapped")
+
 if failures > 0 {
     print("\(failures) of \(checks) checks FAILED")
     exit(1)

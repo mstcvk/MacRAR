@@ -66,4 +66,21 @@ enum ArchivePath {
         }
         return raw
     }
+
+    /// Foundation, Process argümanlarını NFD'ye çevirir; arşivde NFC saklanan adlar böylece 7zz'ye
+    /// bozuk ulaşır ve eşleşmez ("No files to process"). Çare: adı kalıba çevirmek — 7zz "?" işaretini
+    /// bir UTF-16 birimi sayar, bu yüzden ASCII dışı her birim tek "?" olur. Yalnızca ASCII adlar aynen kalır.
+    static func wildcardName(_ name: String) -> String {
+        guard name.unicodeScalars.contains(where: { !$0.isASCII }) else { return name }
+        var out = ""
+        out.reserveCapacity(name.utf16.count)
+        for u in name.utf16 { out.append(u < 0x80 ? Character(UnicodeScalar(u)!) : "?") }
+        return out
+    }
+
+    /// Kalıp ada göre farklıysa (ASCII dışı karakter varsa) döner; yoksa nil (yeniden deneme gereksiz)
+    static func wildcardNames(_ names: [String]) -> [String]? {
+        let mapped = names.map(wildcardName)
+        return mapped == names ? nil : mapped
+    }
 }
